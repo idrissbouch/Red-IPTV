@@ -8,6 +8,7 @@ CONTENT_ID  := IV0000-REDI00001_00-REDIPTVMEDIAHUB0
 
 LIBS        := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lSceAudioOut -lScePad \
                -lSceSysmodule -lSceFreeType -lSceNet -lSceSsl -lSceHttp -lSceAvPlayer \
+               -lSceCommonDialog -lSceImeDialog \
                -lSDL2 -lSDL2_image
 
 EXTRAFLAGS  := -std=c++17 -D_BSD_SOURCE -O2 -Wall -Wextra -Wno-unused-parameter -Isrc

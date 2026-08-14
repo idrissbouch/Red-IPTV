@@ -128,6 +128,8 @@ class Dialog {
 public:
     void open(const std::string& title, std::vector<std::string> options,
               std::function<void(int)> onChoose);
+    void open(const std::string& title, const std::string& body, std::vector<std::string> options,
+              std::function<void(int)> onChoose);
     void openMessage(const std::string& title, const std::string& body);
     void close() { visible_ = false; }
     bool visible() const { return visible_; }

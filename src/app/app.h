@@ -30,6 +30,10 @@ struct PlayRequest {
     std::string source = "iptv";  // iptv | vod | series | dlna | usb | cast
     std::string id;               // stable favourite/history key
     bool live = false;
+    // Codec string from the playlist/portal metadata, when it exposes one.
+    std::string codecHint;
+    // Set once the user confirmed a codec the console cannot decode.
+    bool codecAccepted = false;
     // Optional queue used by "play next" (VOD episodes, USB folders).
     std::vector<PlayRequest> queue;
     size_t queueIndex = 0;

@@ -9,12 +9,13 @@ One app, one minimal AMOLED-black UI:
 | Feature | Details |
 | --- | --- |
 | IPTV / Live TV | Xtream Codes `player_api.php`: live channels, VOD, series/episodes, categories, EPG, search, favorites |
-| Playlists | Plain `.m3u` / `.m3u8` playlists over HTTP(S) or from USB, including HLS master playlists |
+| Playlists | Plain `.m3u` / `.m3u8` playlists over HTTP(S) or from USB, including HLS master playlists; the **Playlists** tile lists every saved playlist with its groups, search and favorites |
 | DLNA / UPnP browser | SSDP discovery, MediaServer `ContentDirectory` Browse/Search, DIDL-Lite parsing, folder-through playback |
 | DLNA receiver (cast target) | Console advertises itself as a MediaRenderer: AVTransport + RenderingControl, so phones and PCs can cast to it and keep control of play/pause/seek/volume |
 | USB & local playback | Browses `/mnt/usb*`, internal storage and any configured path; video, audio, images are detected by extension |
 | Player | `libSceAvPlayer` — HLS, TS, MP4, MKV, local files; pause, seek, volume, aspect modes, timed-text subtitles, OSD, queue autoplay, resume-where-you-left-off |
-| Extras | Favorites, watch history, on-screen keyboard, accent colours, true-black toggle, clock/FPS overlay, in-app log viewer, About screen |
+| Codec check | Streams whose codec the PS4 has no decoder for (AV1, VP9, VVC) get a badge in the list and an explanation dialog instead of opening on a black screen |
+| Extras | Favorites, watch history, the console's own `SceImeDialog` keyboard (drawn keyboard as fallback), accent colours, true-black toggle, clock/FPS overlay, in-app log viewer, About screen |
 
 ## Layout
 
@@ -50,7 +51,9 @@ Installer, direct pkg install on 9.00 / 11.00 jailbreaks, ...).
    username, password and a display name, then **Test connection**.
    Credentials are stored only on the console, in `settings.json` next to the app
    data directory; nothing is hard-coded or transmitted anywhere else.
-2. **Settings → Add M3U playlist** for plain playlists (optional).
+2. **Settings → Add M3U playlist** for plain playlists (optional) — an `http(s)`
+   address or a path on storage such as `/mnt/usb0/tv.m3u`. Saved playlists are
+   opened from the **Playlists** tile on the home screen.
 3. **Cast** — enable the DLNA receiver, then pick the console (default name
    `Red-IPTV (PS4)`) in VLC / BubbleUPnP / Windows "Cast to device" / Kodi.
 4. **Network** — browse Plex, Jellyfin, a NAS or any DLNA MediaServer.
