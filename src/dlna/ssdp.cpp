@@ -2,6 +2,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -20,6 +21,15 @@ namespace {
 
 constexpr char kMulticastAddress[] = "239.255.255.250";
 constexpr uint16_t kSsdpPort = 1900;
+
+// <netinet/in.h> in the toolchain carries the Linux IP_* option numbers, but the
+// console's socket layer is FreeBSD derived: passing 33/35 makes every multicast
+// option fail with ENOPROTOOPT, so SSDP never joins 239.255.255.250 and the
+// renderer stays invisible to controllers. Use the BSD/Orbis values instead.
+constexpr int kIpMulticastIf = 9;
+constexpr int kIpMulticastTtl = 10;
+constexpr int kIpMulticastLoop = 11;
+constexpr int kIpAddMembership = 12;
 
 const char* const kAdvertisedTargets[] = {
     "upnp:rootdevice",
@@ -67,8 +77,14 @@ std::vector<SsdpDevice> ssdpSearch(const std::string& searchTarget, int timeoutM
         return devices;
     }
 
-    int ttl = 4;
-    setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof(ttl));
+    const unsigned char ttl = 4;
+    if (setsockopt(fd, IPPROTO_IP, kIpMulticastTtl, &ttl, sizeof(ttl)) != 0) {
+        LOGW("ssdp: multicast ttl failed: %s", strerror(errno));
+    }
+    const in_addr iface{inet_addr(net::localIpAddress().c_str())};
+    if (iface.s_addr != INADDR_NONE) {
+        setsockopt(fd, IPPROTO_IP, kIpMulticastIf, &iface, sizeof(iface));
+    }
     timeval tv{};
     tv.tv_sec = 1;
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
@@ -90,6 +106,13 @@ std::vector<SsdpDevice> ssdpSearch(const std::string& searchTarget, int timeoutM
     const uint64_t deadline = core::monotonicMs() + static_cast<uint64_t>(timeoutMs);
     char buffer[2048];
     while (core::monotonicMs() < deadline) {
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(fd, &readable);
+        timeval wait{};
+        wait.tv_usec = 250000;
+        if (select(fd + 1, &readable, nullptr, nullptr, &wait) <= 0) continue;
+
         sockaddr_in from{};
         socklen_t fromLen = sizeof(from);
         const ssize_t n = recvfrom(fd, buffer, sizeof(buffer) - 1, 0,
@@ -135,10 +158,17 @@ bool SsdpResponder::start(const std::string& uuid, const std::string& descriptio
         return false;
     }
 
-    int reuse = 1;
+    const int reuse = 1;
     setsockopt(socket_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    int ttl = 4;
-    setsockopt(socket_, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof(ttl));
+    const unsigned char ttl = 4;
+    setsockopt(socket_, IPPROTO_IP, kIpMulticastTtl, &ttl, sizeof(ttl));
+    const unsigned char loopback = 0;
+    setsockopt(socket_, IPPROTO_IP, kIpMulticastLoop, &loopback, sizeof(loopback));
+
+    const in_addr localIface{inet_addr(net::localIpAddress().c_str())};
+    if (localIface.s_addr != INADDR_NONE) {
+        setsockopt(socket_, IPPROTO_IP, kIpMulticastIf, &localIface, sizeof(localIface));
+    }
 
     sockaddr_in bindAddr{};
     bindAddr.sin_family = AF_INET;
@@ -148,11 +178,21 @@ bool SsdpResponder::start(const std::string& uuid, const std::string& descriptio
         LOGW("ssdp: bind :1900 failed (%s); renderer will only reply to unicast", strerror(errno));
     }
 
+    // Some firmwares refuse a join on the wildcard interface, so fall back to
+    // the console's own address.
     ip_mreq mreq{};
     mreq.imr_multiaddr.s_addr = inet_addr(kMulticastAddress);
     mreq.imr_interface.s_addr = htonl(INADDR_ANY);
-    if (setsockopt(socket_, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq)) != 0) {
-        LOGW("ssdp: multicast join failed: %s", strerror(errno));
+    if (setsockopt(socket_, IPPROTO_IP, kIpAddMembership, &mreq, sizeof(mreq)) != 0) {
+        mreq.imr_interface = localIface;
+        if (localIface.s_addr == INADDR_NONE ||
+            setsockopt(socket_, IPPROTO_IP, kIpAddMembership, &mreq, sizeof(mreq)) != 0) {
+            LOGW("ssdp: multicast join failed: %s", strerror(errno));
+        } else {
+            LOGI("ssdp: joined %s on %s", kMulticastAddress, net::localIpAddress().c_str());
+        }
+    } else {
+        LOGI("ssdp: joined %s", kMulticastAddress);
     }
 
     timeval tv{};
@@ -181,6 +221,21 @@ void SsdpResponder::loop() {
 
     char buffer[2048];
     while (running_.load()) {
+        // select() rather than a bare blocking read: if SO_RCVTIMEO is not
+        // honoured, recvfrom would park here and stop() could never join.
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(socket_, &readable);
+        timeval wait{};
+        wait.tv_usec = 500000;
+        if (select(socket_ + 1, &readable, nullptr, nullptr, &wait) <= 0) {
+            if (core::monotonicMs() >= nextAlive) {
+                sendAlive();
+                nextAlive = core::monotonicMs() + static_cast<uint64_t>(cacheSeconds_) * 500;
+            }
+            continue;
+        }
+
         sockaddr_in from{};
         socklen_t fromLen = sizeof(from);
         const ssize_t n = recvfrom(socket_, buffer, sizeof(buffer) - 1, 0,

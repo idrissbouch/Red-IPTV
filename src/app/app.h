@@ -84,6 +84,7 @@ private:
 
     bool running_ = false;
     bool netReady_ = false;
+    bool firstFramePresented_ = false;
     SDL_Window* window_ = nullptr;
     SDL_Surface* windowSurface_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;

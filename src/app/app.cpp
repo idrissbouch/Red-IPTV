@@ -93,6 +93,7 @@ bool App::init() {
 
     stack_.push_back(ScreenPtr(new HomeScreen(*this)));
     stack_.back()->onEnter();
+    LOGI("init complete: %dx%d, entering main loop", ctx_.width, ctx_.height);
     running_ = true;
     lastFrameMs_ = core::monotonicMs();
     return true;
@@ -389,6 +390,10 @@ void App::run() {
         toast_.render(ctx_);
         SDL_RenderPresent(renderer_);
         SDL_UpdateWindowSurface(window_);
+        if (!firstFramePresented_) {
+            firstFramePresented_ = true;
+            LOGI("ui: first frame presented");
+        }
 
         retired_.clear();
         settings_.saveIfDirty();
