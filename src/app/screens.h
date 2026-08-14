@@ -176,6 +176,58 @@ private:
     ui::ListView list_;
 };
 
+// The M3U playlists saved in Settings.
+class PlaylistsScreen : public Screen {
+public:
+    explicit PlaylistsScreen(App& app);
+
+    std::string title() const override { return "Playlists"; }
+    std::string subtitle() const override;
+    void onEnter() override;
+    bool handleAction(ui::Action action) override;
+    void render(const ui::UiContext& ctx, const SDL_Rect& body) override;
+    std::vector<std::pair<std::string, std::string>> hints() const override;
+
+private:
+    void rebuild();
+    void openCurrent();
+    void removeCurrent();
+
+    ui::ListView list_;
+};
+
+// Channels of one M3U playlist, fetched over http(s) or read from USB/internal
+// storage.
+class PlaylistChannelsScreen : public Screen {
+public:
+    PlaylistChannelsScreen(App& app, core::PlaylistProfile playlist);
+
+    std::string title() const override { return playlist_.name; }
+    std::string subtitle() const override;
+    void onEnter() override;
+    bool handleAction(ui::Action action) override;
+    void render(const ui::UiContext& ctx, const SDL_Rect& body) override;
+    std::vector<std::pair<std::string, std::string>> hints() const override;
+
+private:
+    void load();
+    void rebuild();
+    void playCurrent();
+    void toggleFavoriteCurrent();
+    void openSearch();
+    void cycleGroup(int delta);
+    const iptv::Channel* channelFor(const ui::ListItem* item) const;
+
+    core::PlaylistProfile playlist_;
+    bool loading_ = false;
+    std::string error_;
+    std::vector<iptv::Channel> channels_;
+    std::vector<iptv::Category> groups_;
+    int groupIndex_ = 0;  // 0 = every group
+    std::string filter_;
+    ui::ListView list_;
+};
+
 // Favourites across every source, and the resume list.
 class LibraryScreen : public Screen {
 public:

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "core/util.h"
+#include "ui/syskeyboard.h"
 
 namespace ui {
 namespace {
@@ -235,6 +236,21 @@ void PosterGrid::render(const UiContext& ctx, const SDL_Rect& area) {
 
 void Keyboard::open(const std::string& title, const std::string& initialText, bool password,
                     std::function<void(const std::string&)> onAccept) {
+    // Prefer the console's own IME; the drawn grid below is the fallback for
+    // when the dialog is unavailable.
+    std::string typed;
+    switch (syskeyboard::prompt(title, initialText, password, &typed)) {
+        case syskeyboard::Result::Accepted:
+            visible_ = false;
+            if (onAccept) onAccept(typed);
+            return;
+        case syskeyboard::Result::Cancelled:
+            visible_ = false;
+            return;
+        case syskeyboard::Result::Unavailable:
+            break;
+    }
+
     visible_ = true;
     title_ = title;
     text_ = initialText;
@@ -361,6 +377,16 @@ void Dialog::open(const std::string& title, std::vector<std::string> options,
     visible_ = true;
     title_ = title;
     body_.clear();
+    options_ = std::move(options);
+    onChoose_ = std::move(onChoose);
+    selected_ = 0;
+}
+
+void Dialog::open(const std::string& title, const std::string& body,
+                  std::vector<std::string> options, std::function<void(int)> onChoose) {
+    visible_ = true;
+    title_ = title;
+    body_ = body;
     options_ = std::move(options);
     onChoose_ = std::move(onChoose);
     selected_ = 0;

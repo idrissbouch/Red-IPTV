@@ -5,6 +5,7 @@
 #include "app/screens.h"
 #include "core/log.h"
 #include "core/util.h"
+#include "media/codec.h"
 
 namespace app {
 namespace {
@@ -176,7 +177,9 @@ void ChannelScreen::rebuild() {
         item.title = channel.name;
         item.imageUrl = channel.logo;
         item.icon = ui::Icon::Live;
-        item.badge = "LIVE";
+        // IPTV channel names carry the codec far more often than the URL does.
+        const media::Codec codec = media::codecFromString(channel.name);
+        item.badge = codec == media::Codec::Unknown ? "LIVE" : media::codecName(codec);
         item.payload = channel.id;
         item.favorite = app_.settings().isFavorite(favoriteKey("iptv", channel.id));
         if (channel.number > 0) item.subtitle = "Channel " + std::to_string(channel.number);
@@ -201,6 +204,7 @@ void ChannelScreen::playCurrent() {
     request.logo = found->logo;
     request.source = "iptv";
     request.id = favoriteKey("iptv", found->id);
+    request.codecHint = found->name;
     request.live = true;
     app_.play(std::move(request));
 }

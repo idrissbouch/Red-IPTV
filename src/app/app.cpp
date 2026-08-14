@@ -5,8 +5,10 @@
 #include "app/screens.h"
 #include "core/log.h"
 #include "core/util.h"
+#include "media/codec.h"
 #include "net/http.h"
 #include "net/httpserver.h"
+#include "ui/syskeyboard.h"
 
 namespace app {
 namespace {
@@ -75,6 +77,7 @@ bool App::init() {
     applyTheme();
 
     input_.open();
+    ui::syskeyboard::init();
     tasks_.start(3);
     images_.start(renderer_);
 
@@ -181,6 +184,22 @@ void App::toast(const std::string& message, int milliseconds) {
 void App::play(PlayRequest request) {
     if (request.url.empty()) {
         toast("This item has no playable stream");
+        return;
+    }
+
+    // Detection is a hint (a codec field or a container that implies one), so an
+    // unplayable codec is reported before the black screen but never blocks the
+    // stream outright.
+    const media::Codec codec = request.codecHint.empty()
+                                   ? media::codecFromUrl(request.url)
+                                   : media::codecFromString(request.codecHint);
+    if (!media::codecSupported(codec) && !request.codecAccepted) {
+        PlayRequest confirmed = request;
+        confirmed.codecAccepted = true;
+        dialog_.open(std::string(media::codecName(codec)) + " stream", media::codecNote(codec),
+                     {"Play anyway", "Cancel"}, [this, confirmed](int choice) {
+                         if (choice == 0) play(confirmed);
+                     });
         return;
     }
 

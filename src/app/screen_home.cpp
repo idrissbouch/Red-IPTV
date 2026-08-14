@@ -11,6 +11,7 @@ enum TileId {
     kTileLive = 0,
     kTileMovies,
     kTileSeries,
+    kTilePlaylists,
     kTileFavorites,
     kTileDlna,
     kTileCast,
@@ -26,6 +27,7 @@ HomeScreen::HomeScreen(App& app) : Screen(app) {
         {"Live TV", "Xtream channels & EPG", ui::Icon::Live, kTileLive},
         {"Movies", "Video on demand", ui::Icon::Film, kTileMovies},
         {"Series", "Shows & episodes", ui::Icon::Film, kTileSeries},
+        {"Playlists", "M3U from URL or USB", ui::Icon::Folder, kTilePlaylists},
         {"Favorites", "Your pinned items", ui::Icon::Star, kTileFavorites},
         {"Network", "DLNA / UPnP servers", ui::Icon::Folder, kTileDlna},
         {"Cast", "Receive from phone/PC", ui::Icon::Cast, kTileCast},
@@ -93,6 +95,9 @@ void HomeScreen::openTile(int id) {
                 return;
             }
             app_.push(ScreenPtr(new CategoryScreen(app_, CatalogKind::Series)));
+            break;
+        case kTilePlaylists:
+            app_.push(ScreenPtr(new PlaylistsScreen(app_)));
             break;
         case kTileFavorites:
             app_.push(ScreenPtr(new LibraryScreen(app_, LibraryScreen::Mode::Favorites)));
