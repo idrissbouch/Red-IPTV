@@ -2,6 +2,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -115,23 +116,29 @@ bool HttpServer::start(int port, Handler handler) {
 
 void HttpServer::stop() {
     if (!running_.exchange(false)) return;
+    // The accept loop polls running_, so let it finish before the listening
+    // socket goes away — closing it underneath a blocked accept() is a race.
+    if (thread_.joinable()) thread_.join();
     if (listenFd_ >= 0) {
         shutdown(listenFd_, SHUT_RDWR);
         close(listenFd_);
         listenFd_ = -1;
     }
-    if (thread_.joinable()) thread_.join();
 }
 
 void HttpServer::serve() {
     while (running_.load()) {
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(listenFd_, &readable);
+        timeval wait{};
+        wait.tv_usec = 500000;
+        if (select(listenFd_ + 1, &readable, nullptr, nullptr, &wait) <= 0) continue;
+
         sockaddr_in client{};
         socklen_t len = sizeof(client);
         const int fd = accept(listenFd_, reinterpret_cast<sockaddr*>(&client), &len);
-        if (fd < 0) {
-            if (!running_.load()) break;
-            continue;
-        }
+        if (fd < 0) continue;
         setTimeout(fd, 5);
         handleClient(fd);
         close(fd);

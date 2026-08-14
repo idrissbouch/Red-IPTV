@@ -65,8 +65,14 @@ Installer, direct pkg install on 9.00 / 11.00 jailbreaks, ...).
 | ◯ | Back / stop playback |
 | □ | Toggle favorite |
 | △ | Context (aspect ratio in the player) |
-| L1 / R1 | Page up/down, skip ±90 s in the player |
+| L1 / R1 | Page up/down, previous/next item in the player |
+| L2 / R2 | Skip ±90 s in the player |
 | OPTIONS | Screen menu: search, refresh, re-scan, player menu |
+| TOUCHPAD | Toggle the on-screen display |
+
+Every hint bar draws the DualShock glyphs with vector primitives, so they show up
+regardless of the glyph coverage of the bundled fonts. Settings → About lists the
+full legend.
 
 ## Notes
 
@@ -77,3 +83,9 @@ Installer, direct pkg install on 9.00 / 11.00 jailbreaks, ...).
   declare the entry points actually exported by the system libraries.
 * The build produces a signed-for-homebrew fake package; behaviour on real
   hardware depends on your firmware and jailbreak.
+* Startup follows the OpenOrbis SDL sample exactly: `libSceFreeTypeOl` is force
+  loaded before the first FreeType call (skipping it kills the process with
+  CE-34878-0), the window is created at 1920x1080 and drawing goes through the
+  window surface software renderer. The user service is left to the SDL port.
+* If the app still fails to start, copy `red-iptv.log` from `/data/RedIPTV` (it
+  records every initialisation step) and open an issue with it.

@@ -231,7 +231,7 @@ void HomeScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> HomeScreen::hints() const {
-    return {{"X", "Open"}, {"/\\", "Recent"}, {"OPTIONS", "Settings"}};
+    return {{"cross", "Open"}, {"triangle", "Recent"}, {"options", "Settings"}};
 }
 
 }  // namespace app

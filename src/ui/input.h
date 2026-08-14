@@ -9,7 +9,7 @@ namespace ui {
 
 // DualShock 4 button indices reported by the SDL joystick backend of the
 // OpenOrbis SDL port.
-enum PadButton {
+enum PadButtonIndex {
     kPadCross = 0,
     kPadCircle = 1,
     kPadSquare = 2,

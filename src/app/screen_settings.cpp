@@ -414,7 +414,7 @@ void SettingsScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> SettingsScreen::hints() const {
-    return {{"X", "Change"}, {"<>", "Adjust"}};
+    return {{"cross", "Change"}, {"dpad-lr", "Adjust"}};
 }
 
 // ------------------------------------------------------------------ about
@@ -463,7 +463,36 @@ void AboutScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
         y += ctx.fonts->body.lineHeight() + 6;
     }
 
-    y += 10;
+    y += 12;
+    ctx.fonts->heading.draw("Controls", body.x + 4, y, theme.text);
+    y += ctx.fonts->heading.lineHeight() + 6;
+    const std::vector<std::pair<ui::PadButton, std::string>> controls = {
+        {ui::PadButton::Cross, "Select / play / pause"},
+        {ui::PadButton::Circle, "Back / stop"},
+        {ui::PadButton::Square, "Favourite / delete"},
+        {ui::PadButton::Triangle, "Guide, plot, aspect ratio"},
+        {ui::PadButton::Dpad, "Navigate"},
+        {ui::PadButton::DpadLeftRight, "Seek while playing"},
+        {ui::PadButton::DpadUpDown, "Volume while playing"},
+        {ui::PadButton::L1, "Page up / previous season"},
+        {ui::PadButton::R1, "Page down / next item"},
+        {ui::PadButton::L2, "Jump back"},
+        {ui::PadButton::R2, "Jump forward"},
+        {ui::PadButton::Options, "Context menu / search / refresh"},
+        {ui::PadButton::Touchpad, "Toggle the on-screen display"},
+    };
+    const int columnWidth = body.w / 2;
+    for (size_t i = 0; i < controls.size(); ++i) {
+        const int column = static_cast<int>(i) % 2;
+        const int row = static_cast<int>(i) / 2;
+        const int rowY = y + row * 34;
+        const int badgeX = body.x + 4 + column * columnWidth;
+        const int width = ui::drawPadBadge(ctx, controls[i].first, badgeX, rowY, 26);
+        ctx.fonts->small.draw(controls[i].second, badgeX + width + 12, rowY + 4, theme.textDim,
+                              ui::Align::Left, columnWidth - width - 30);
+    }
+    y += static_cast<int>((controls.size() + 1) / 2) * 34 + 12;
+
     const std::string credit =
         "Thanks to the OpenOrbis team for the toolchain and to the homebrew community for the "
         "documentation that made native playback possible. Streaming behaviour follows the "
@@ -475,7 +504,7 @@ void AboutScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> AboutScreen::hints() const {
-    return {{"O", "Back"}};
+    return {{"circle", "Back"}};
 }
 
 }  // namespace app
