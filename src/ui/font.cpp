@@ -2,10 +2,30 @@
 
 #include <algorithm>
 
+#include <orbis/Sysmodule.h>
+
 #include "core/log.h"
 #include "core/util.h"
 
 namespace ui {
+namespace {
+
+// libSceFreeTypeOl.sprx is not linked in by default: without an explicit load
+// the first FreeType call resolves to nothing and the process dies with
+// CE-34878-0.
+bool loadFreeTypeModule() {
+    static bool loaded = false;
+    if (loaded) return true;
+    const int rc = sceSysmoduleLoadModule(ORBIS_SYSMODULE_FREETYPE_OL);
+    if (rc < 0) {
+        LOGE("font: sceSysmoduleLoadModule(FREETYPE_OL) failed 0x%08X", rc);
+        return false;
+    }
+    loaded = true;
+    return true;
+}
+
+}  // namespace
 
 FT_Library Font::library_ = nullptr;
 int Font::libraryRefs_ = 0;
@@ -17,6 +37,7 @@ bool Font::load(SDL_Renderer* renderer, const std::string& path, int pixelSize) 
     renderer_ = renderer;
     pixelSize_ = pixelSize;
 
+    if (!loadFreeTypeModule()) return false;
     if (library_ == nullptr && FT_Init_FreeType(&library_) != 0) {
         LOGE("font: FT_Init_FreeType failed");
         library_ = nullptr;

@@ -130,7 +130,7 @@ void CategoryScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> CategoryScreen::hints() const {
-    return {{"X", "Open"}, {"OPTIONS", "Refresh"}};
+    return {{"cross", "Open"}, {"options", "Refresh"}};
 }
 
 // ------------------------------------------------------------------ channels
@@ -293,7 +293,7 @@ void ChannelScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> ChannelScreen::hints() const {
-    return {{"X", "Watch"}, {"[]", "Favorite"}, {"/\\", "Guide"}, {"OPTIONS", "Search"}};
+    return {{"cross", "Watch"}, {"square", "Favorite"}, {"triangle", "Guide"}, {"options", "Search"}};
 }
 
 // ---------------------------------------------------------------------- vod
@@ -420,7 +420,7 @@ void VodScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> VodScreen::hints() const {
-    return {{"X", "Play"}, {"[]", "Favorite"}, {"OPTIONS", "Search"}};
+    return {{"cross", "Play"}, {"square", "Favorite"}, {"options", "Search"}};
 }
 
 // ------------------------------------------------------------------- series
@@ -517,7 +517,7 @@ void SeriesScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> SeriesScreen::hints() const {
-    return {{"X", "Open"}, {"OPTIONS", "Search"}};
+    return {{"cross", "Open"}, {"options", "Search"}};
 }
 
 // ------------------------------------------------------------ series detail
@@ -662,7 +662,7 @@ void SeriesDetailScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) 
 }
 
 std::vector<std::pair<std::string, std::string>> SeriesDetailScreen::hints() const {
-    return {{"X", "Play"}, {"L1/R1", "Season"}, {"/\\", "Plot"}};
+    return {{"cross", "Play"}, {"l1,r1", "Season"}, {"triangle", "Plot"}};
 }
 
 // ------------------------------------------------------------------ library
@@ -770,8 +770,8 @@ void LibraryScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> LibraryScreen::hints() const {
-    if (mode_ == Mode::Favorites) return {{"X", "Play"}, {"[]", "Remove"}};
-    return {{"X", "Resume"}};
+    if (mode_ == Mode::Favorites) return {{"cross", "Play"}, {"square", "Remove"}};
+    return {{"cross", "Resume"}};
 }
 
 }  // namespace app

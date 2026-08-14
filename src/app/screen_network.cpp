@@ -99,7 +99,7 @@ void DlnaServersScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> DlnaServersScreen::hints() const {
-    return {{"X", "Browse"}, {"OPTIONS", "Search again"}};
+    return {{"cross", "Browse"}, {"options", "Search again"}};
 }
 
 // ------------------------------------------------------------- DLNA browse
@@ -279,7 +279,7 @@ void DlnaBrowseScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> DlnaBrowseScreen::hints() const {
-    return {{"X", "Open"}, {"[]", "Favorite"}, {"OPTIONS", "Search"}};
+    return {{"cross", "Open"}, {"square", "Favorite"}, {"options", "Search"}};
 }
 
 // -------------------------------------------------------------------- USB
@@ -420,7 +420,7 @@ void UsbScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> UsbScreen::hints() const {
-    return {{"X", "Open"}, {"[]", "Favorite"}, {"OPTIONS", "Refresh"}};
+    return {{"cross", "Open"}, {"square", "Favorite"}, {"options", "Refresh"}};
 }
 
 // ------------------------------------------------------------------- cast
@@ -507,7 +507,7 @@ void CastScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
 }
 
 std::vector<std::pair<std::string, std::string>> CastScreen::hints() const {
-    return {{"X", "Play last cast"}, {"OPTIONS", "Toggle receiver"}};
+    return {{"cross", "Play last cast"}, {"options", "Toggle receiver"}};
 }
 
 }  // namespace app

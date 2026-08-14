@@ -336,8 +336,8 @@ void Keyboard::render(const UiContext& ctx) {
 
     drawButtonHints(ctx,
                     SDL_Rect{panel.x + 24, panel.y + panel.h - 40, panel.w - 48, 30},
-                    {{"X", "Type"}, {"[]", "Delete"}, {"/\\", "Shift"}, {"L1", "Space"},
-                     {"OPTIONS", "Done"}, {"O", "Cancel"}});
+                    {{"cross", "Type"}, {"square", "Delete"}, {"triangle", "Shift"}, {"l1", "Space"},
+                     {"options", "Done"}, {"circle", "Cancel"}});
 }
 
 void Toast::show(const std::string& message, int milliseconds) {
@@ -466,17 +466,51 @@ void drawEmptyState(const UiContext& ctx, const SDL_Rect& area, const std::strin
     }
 }
 
+int drawPadBadge(const UiContext& ctx, PadButton button, int x, int y, int height) {
+    const Theme& theme = *ctx.theme;
+    if (padButtonIsShape(button)) {
+        const SDL_Rect badge{x, y, height, height};
+        fillRoundedRect(ctx.renderer, badge, height / 2, theme.surfaceAlt);
+        strokeRect(ctx.renderer, badge, theme.outline);
+        const int inset = std::max(3, height / 5);
+        drawPadIcon(ctx.renderer, button,
+                    SDL_Rect{badge.x + inset, badge.y + inset, badge.w - inset * 2,
+                             badge.h - inset * 2},
+                    padButtonColor(button, theme.text));
+        return badge.w;
+    }
+
+    const std::string label = padButtonLabel(button);
+    const int width = std::max(height, ctx.fonts->small.measure(label) + 18);
+    const SDL_Rect badge{x, y, width, height};
+    fillRoundedRect(ctx.renderer, badge, height / 2, theme.surfaceAlt);
+    strokeRect(ctx.renderer, badge, theme.outline);
+    ctx.fonts->small.draw(label, badge.x + badge.w / 2, badge.y + (height - 20) / 2, theme.text,
+                          Align::Center);
+    return badge.w;
+}
+
 void drawButtonHints(const UiContext& ctx, const SDL_Rect& area,
                      const std::vector<std::pair<std::string, std::string>>& hints) {
     const Theme& theme = *ctx.theme;
+    constexpr int kBadgeHeight = 26;
     int x = area.x;
     for (const auto& hint : hints) {
-        const int badgeWidth = ctx.fonts->small.measure(hint.first) + 20;
-        const SDL_Rect badge{x, area.y + 2, badgeWidth, 26};
-        fillRoundedRect(ctx.renderer, badge, 13, theme.surfaceAlt);
-        ctx.fonts->small.draw(hint.first, badge.x + badge.w / 2, badge.y + 3, theme.text,
-                              Align::Center);
-        x += badgeWidth + 8;
+        // The first field is a comma separated list of pad tokens, e.g. "l1,r1".
+        for (const std::string& token : core::split(hint.first, ',')) {
+            const PadButton button = padButtonFromToken(token);
+            if (button == PadButton::Unknown) {
+                const int width = ctx.fonts->small.measure(token) + 18;
+                const SDL_Rect badge{x, area.y + 2, width, kBadgeHeight};
+                fillRoundedRect(ctx.renderer, badge, kBadgeHeight / 2, theme.surfaceAlt);
+                ctx.fonts->small.draw(token, badge.x + badge.w / 2, badge.y + 3, theme.text,
+                                      Align::Center);
+                x += width + 4;
+                continue;
+            }
+            x += drawPadBadge(ctx, button, x, area.y + 2, kBadgeHeight) + 4;
+        }
+        x += 4;
         ctx.fonts->small.draw(hint.second, x, area.y + 5, theme.textDim);
         x += ctx.fonts->small.measure(hint.second) + 22;
         if (x > area.x + area.w) break;

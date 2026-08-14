@@ -1,25 +1,22 @@
-#include <orbis/UserService.h>
-#include <orbis/libkernel.h>
+#include <cstdio>
 
 #include "app/app.h"
 #include "core/log.h"
 
+// The SDL port initialises the user service itself while opening the pad and
+// video devices; initialising it here first makes that fail, so main only sets
+// up logging and hands control to the app.
 int main(int, char**) {
-    // The user service must be up before SDL opens the video/pad devices.
-    OrbisUserServiceInitializeParams params{};
-    params.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
-    sceUserServiceInitialize(&params);
+    setvbuf(stdout, nullptr, _IONBF, 0);
 
     app::App app;
     if (!app.init()) {
         LOGE("initialisation failed — exiting");
         app.shutdown();
-        sceUserServiceTerminate();
         return 1;
     }
 
     app.run();
     app.shutdown();
-    sceUserServiceTerminate();
     return 0;
 }

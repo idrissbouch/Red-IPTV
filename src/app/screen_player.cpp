@@ -210,13 +210,14 @@ void PlayerScreen::render(const ui::UiContext& ctx, const SDL_Rect& body) {
     ui::drawIcon(ctx.renderer, paused ? ui::Icon::Pause : ui::Icon::Play, icon, theme.accent);
 
     ui::drawButtonHints(ctx, SDL_Rect{left, osd.y + osdHeight - 26, ctx.width - left * 2, 24},
-                        {{"X", paused ? "Resume" : "Pause"},
-                         {"<>", "Seek"},
-                         {"^v", "Volume"},
-                         {"[]", "Favorite"},
-                         {"/\\", "Aspect"},
-                         {"R1", "Next"},
-                         {"O", "Stop"}});
+                        {{"cross", paused ? "Resume" : "Pause"},
+                         {"dpad-lr", "Seek"},
+                         {"dpad-ud", "Volume"},
+                         {"square", "Favorite"},
+                         {"triangle", "Aspect"},
+                         {"l2,r2", "Jump"},
+                         {"r1", "Next"},
+                         {"circle", "Stop"}});
 }
 
 }  // namespace app

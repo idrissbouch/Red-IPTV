@@ -147,6 +147,10 @@ private:
 void drawSpinner(const UiContext& ctx, const SDL_Rect& area, const std::string& label);
 void drawEmptyState(const UiContext& ctx, const SDL_Rect& area, const std::string& title,
                     const std::string& hint);
+// Draws a single DualShock badge and returns its width.
+int drawPadBadge(const UiContext& ctx, PadButton button, int x, int y, int height);
+// `hints` maps a comma separated list of pad tokens ("cross", "l1,r1", "dpad-lr")
+// to the action label shown next to the badges.
 void drawButtonHints(const UiContext& ctx, const SDL_Rect& area,
                      const std::vector<std::pair<std::string, std::string>>& hints);
 

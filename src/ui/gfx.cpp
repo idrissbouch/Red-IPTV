@@ -177,6 +177,210 @@ void drawIcon(SDL_Renderer* renderer, Icon icon, const SDL_Rect& rect, const Col
     }
 }
 
+namespace {
+
+void drawThickLine(SDL_Renderer* renderer, int x1, int y1, int x2, int y2, int thickness) {
+    for (int i = 0; i < std::max(1, thickness); ++i) {
+        const int offset = i - thickness / 2;
+        if (std::abs(x2 - x1) >= std::abs(y2 - y1)) {
+            SDL_RenderDrawLine(renderer, x1, y1 + offset, x2, y2 + offset);
+        } else {
+            SDL_RenderDrawLine(renderer, x1 + offset, y1, x2 + offset, y2);
+        }
+    }
+}
+
+void drawCircleOutline(SDL_Renderer* renderer, int cx, int cy, int radius, int thickness) {
+    for (int t = 0; t < std::max(1, thickness); ++t) {
+        const int r = radius - t;
+        if (r <= 0) break;
+        int x = r;
+        int y = 0;
+        int err = 1 - r;
+        while (x >= y) {
+            const int points[8][2] = {{cx + x, cy + y}, {cx + y, cy + x}, {cx - y, cy + x},
+                                      {cx - x, cy + y}, {cx - x, cy - y}, {cx - y, cy - x},
+                                      {cx + y, cy - x}, {cx + x, cy - y}};
+            for (const auto& point : points) SDL_RenderDrawPoint(renderer, point[0], point[1]);
+            ++y;
+            if (err < 0) {
+                err += 2 * y + 1;
+            } else {
+                --x;
+                err += 2 * (y - x) + 1;
+            }
+        }
+    }
+}
+
+// Solid arrows of `size` pixels across, centred on (cx, cy).
+void fillTriangleUp(SDL_Renderer* renderer, int cx, int cy, int size) {
+    for (int i = 0; i < size; ++i) {
+        const int half = i / 2;
+        SDL_RenderDrawLine(renderer, cx - half, cy - size / 2 + i, cx + half, cy - size / 2 + i);
+    }
+}
+
+void fillTriangleDown(SDL_Renderer* renderer, int cx, int cy, int size) {
+    for (int i = 0; i < size; ++i) {
+        const int half = (size - i) / 2;
+        SDL_RenderDrawLine(renderer, cx - half, cy - size / 2 + i, cx + half, cy - size / 2 + i);
+    }
+}
+
+void fillTriangleLeft(SDL_Renderer* renderer, int cx, int cy, int size) {
+    for (int i = 0; i < size; ++i) {
+        const int half = i / 2;
+        SDL_RenderDrawLine(renderer, cx - size / 2 + i, cy - half, cx - size / 2 + i, cy + half);
+    }
+}
+
+void fillTriangleRight(SDL_Renderer* renderer, int cx, int cy, int size) {
+    for (int i = 0; i < size; ++i) {
+        const int half = i / 2;
+        SDL_RenderDrawLine(renderer, cx + size / 2 - i, cy - half, cx + size / 2 - i, cy + half);
+    }
+}
+
+}  // namespace
+
+PadButton padButtonFromToken(const std::string& token) {
+    const std::string key = core::toLower(core::trim(token));
+    if (key == "cross" || key == "x") return PadButton::Cross;
+    if (key == "circle" || key == "o") return PadButton::Circle;
+    if (key == "square") return PadButton::Square;
+    if (key == "triangle") return PadButton::Triangle;
+    if (key == "l1") return PadButton::L1;
+    if (key == "r1") return PadButton::R1;
+    if (key == "l2") return PadButton::L2;
+    if (key == "r2") return PadButton::R2;
+    if (key == "options") return PadButton::Options;
+    if (key == "share") return PadButton::Share;
+    if (key == "touchpad") return PadButton::Touchpad;
+    if (key == "dpad") return PadButton::Dpad;
+    if (key == "dpad-lr") return PadButton::DpadLeftRight;
+    if (key == "dpad-ud") return PadButton::DpadUpDown;
+    if (key == "lstick") return PadButton::LeftStick;
+    if (key == "rstick") return PadButton::RightStick;
+    return PadButton::Unknown;
+}
+
+bool padButtonIsShape(PadButton button) {
+    switch (button) {
+        case PadButton::L1:
+        case PadButton::R1:
+        case PadButton::L2:
+        case PadButton::R2:
+        case PadButton::Options:
+        case PadButton::Share:
+        case PadButton::Unknown:
+            return false;
+        default:
+            return true;
+    }
+}
+
+const char* padButtonLabel(PadButton button) {
+    switch (button) {
+        case PadButton::L1: return "L1";
+        case PadButton::R1: return "R1";
+        case PadButton::L2: return "L2";
+        case PadButton::R2: return "R2";
+        case PadButton::Options: return "OPTIONS";
+        case PadButton::Share: return "SHARE";
+        default: return "";
+    }
+}
+
+Color padButtonColor(PadButton button, const Color& fallback) {
+    switch (button) {
+        case PadButton::Cross: return Color{0x7C, 0x9C, 0xE8, 0xFF};
+        case PadButton::Circle: return Color{0xE8, 0x6A, 0x6A, 0xFF};
+        case PadButton::Square: return Color{0xE0, 0x6A, 0xC8, 0xFF};
+        case PadButton::Triangle: return Color{0x57, 0xC9, 0x9A, 0xFF};
+        default: return fallback;
+    }
+}
+
+void drawPadIcon(SDL_Renderer* renderer, PadButton button, const SDL_Rect& rect,
+                 const Color& color) {
+    setColor(renderer, color);
+    const int cx = rect.x + rect.w / 2;
+    const int cy = rect.y + rect.h / 2;
+    const int size = std::min(rect.w, rect.h);
+    const int radius = std::max(3, size / 2);
+    const int thickness = std::max(2, size / 8);
+
+    switch (button) {
+        case PadButton::Cross: {
+            const int arm = radius - thickness;
+            drawThickLine(renderer, cx - arm, cy - arm, cx + arm, cy + arm, thickness);
+            drawThickLine(renderer, cx - arm, cy + arm, cx + arm, cy - arm, thickness);
+            break;
+        }
+        case PadButton::Circle:
+            drawCircleOutline(renderer, cx, cy, radius - thickness / 2, thickness);
+            break;
+        case PadButton::Square: {
+            const int side = (radius - thickness) * 2;
+            for (int t = 0; t < thickness; ++t) {
+                const SDL_Rect box{cx - side / 2 + t, cy - side / 2 + t, side - t * 2,
+                                   side - t * 2};
+                SDL_RenderDrawRect(renderer, &box);
+            }
+            break;
+        }
+        case PadButton::Triangle: {
+            const int half = radius - thickness / 2;
+            for (int t = 0; t < thickness; ++t) {
+                SDL_RenderDrawLine(renderer, cx, cy - half + t, cx - half, cy + half - t);
+                SDL_RenderDrawLine(renderer, cx, cy - half + t, cx + half, cy + half - t);
+                SDL_RenderDrawLine(renderer, cx - half + t, cy + half - t, cx + half - t,
+                                   cy + half - t);
+            }
+            break;
+        }
+        case PadButton::Dpad: {
+            const int arm = radius - thickness / 2;
+            const int bar = std::max(3, size / 3);
+            const SDL_Rect horizontal{cx - arm, cy - bar / 2, arm * 2, bar};
+            const SDL_Rect vertical{cx - bar / 2, cy - arm, bar, arm * 2};
+            SDL_RenderFillRect(renderer, &horizontal);
+            SDL_RenderFillRect(renderer, &vertical);
+            break;
+        }
+        case PadButton::DpadLeftRight: {
+            const int arrow = std::max(4, size / 3);
+            fillTriangleLeft(renderer, cx - arrow, cy, arrow);
+            fillTriangleRight(renderer, cx + arrow, cy, arrow);
+            break;
+        }
+        case PadButton::DpadUpDown: {
+            const int arrow = std::max(4, size / 3);
+            fillTriangleUp(renderer, cx, cy - arrow, arrow);
+            fillTriangleDown(renderer, cx, cy + arrow, arrow);
+            break;
+        }
+        case PadButton::LeftStick:
+        case PadButton::RightStick: {
+            drawCircleOutline(renderer, cx, cy, radius - thickness / 2, thickness / 2 + 1);
+            const SDL_Rect cap{cx - size / 8, cy - size / 8, size / 4, size / 4};
+            fillRoundedRect(renderer, cap, cap.w / 2, color);
+            break;
+        }
+        case PadButton::Touchpad: {
+            const int height = (size * 2) / 3;
+            const SDL_Rect pad{cx - size / 2, cy - height / 2, size, height};
+            SDL_RenderDrawRect(renderer, &pad);
+            const SDL_Rect dot{cx - 2, cy - 2, 4, 4};
+            SDL_RenderFillRect(renderer, &dot);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 ImageCache::~ImageCache() { stop(); }
 
 void ImageCache::start(SDL_Renderer* renderer) {

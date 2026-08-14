@@ -14,6 +14,11 @@ namespace {
 constexpr const char* kRegularFont = "/app0/assets/fonts/Regular.ttf";
 constexpr const char* kBoldFont = "/app0/assets/fonts/Bold.ttf";
 
+// The console's video output is always scanned out at 1080p; the SDL port maps
+// the window straight onto a videoOut buffer, so any other size is rejected.
+constexpr int kFrameWidth = 1920;
+constexpr int kFrameHeight = 1080;
+
 }  // namespace
 
 bool App::init() {
@@ -22,26 +27,39 @@ bool App::init() {
 
     settings_.load();
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) != 0) {
+    // Audio is initialised separately: a missing audio device must not stop the
+    // UI from coming up.
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) != 0) {
         LOGE("SDL_Init failed: %s", SDL_GetError());
         return false;
     }
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+        LOGW("SDL audio unavailable: %s", SDL_GetError());
+    }
 
     window_ = SDL_CreateWindow("Red-IPTV", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                               settings_.renderWidth, settings_.renderHeight, 0);
+                               kFrameWidth, kFrameHeight, 0);
     if (window_ == nullptr) {
         LOGE("SDL_CreateWindow failed: %s", SDL_GetError());
         return false;
     }
-    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    if (renderer_ == nullptr) {
-        renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_SOFTWARE);
+
+    // The PS4 SDL backend only exposes a window surface, so render through the
+    // software renderer and flip with SDL_UpdateWindowSurface.
+    windowSurface_ = SDL_GetWindowSurface(window_);
+    if (windowSurface_ == nullptr) {
+        LOGE("SDL_GetWindowSurface failed: %s", SDL_GetError());
+        return false;
     }
+    renderer_ = SDL_CreateSoftwareRenderer(windowSurface_);
     if (renderer_ == nullptr) {
-        LOGE("SDL_CreateRenderer failed: %s", SDL_GetError());
+        LOGE("SDL_CreateSoftwareRenderer failed: %s", SDL_GetError());
         return false;
     }
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+
+    settings_.renderWidth = windowSurface_->w;
+    settings_.renderHeight = windowSurface_->h;
 
     if (!fonts_.load(renderer_, kRegularFont, kBoldFont, settings_.fontScalePercent)) {
         LOGE("fonts missing — check /app0/assets/fonts");
@@ -60,7 +78,8 @@ bool App::init() {
     tasks_.start(3);
     images_.start(renderer_);
 
-    if (!net::HttpClient::instance().init()) {
+    netReady_ = net::HttpClient::instance().init();
+    if (!netReady_) {
         LOGW("http client unavailable — network features are disabled");
     }
     localAddress_ = net::localIpAddress();
@@ -96,6 +115,7 @@ void App::shutdown() {
     fonts_.small.unload();
 
     if (renderer_ != nullptr) SDL_DestroyRenderer(renderer_);
+    windowSurface_ = nullptr;
     if (window_ != nullptr) SDL_DestroyWindow(window_);
     SDL_Quit();
     LOGI("Red-IPTV stopped");
@@ -113,6 +133,10 @@ void App::applyRendererSettings() {
     }
     castTarget_.stop();
     if (!settings_.rendererEnabled) return;
+    if (!netReady_) {
+        LOGW("cast target disabled: the network stack is unavailable");
+        return;
+    }
 
     if (castTarget_.start(settings_.rendererName, settings_.deviceUuid, settings_.rendererPort)) {
         LOGI("cast target advertised at %s", castTarget_.descriptionUrl().c_str());
@@ -250,7 +274,7 @@ void App::pumpCast() {
             play(std::move(request));
         } else {
             nowPlaying_ = std::move(request);
-            toast("Cast received: press X on the Cast Receiver screen");
+            toast("Cast received: press Cross on the Cast Receiver screen");
         }
     }
 
@@ -328,7 +352,7 @@ void App::drawChrome(Screen& screen) {
 
     const SDL_Rect footer{40, ctx_.height - footerHeight, ctx_.width - 80, footerHeight};
     std::vector<std::pair<std::string, std::string>> hints = screen.hints();
-    if (stack_.size() > 1) hints.push_back({"O", "Back"});
+    if (stack_.size() > 1) hints.push_back({"circle", "Back"});
     ui::drawButtonHints(ctx_, footer, hints);
 }
 
@@ -364,6 +388,7 @@ void App::run() {
         dialog_.render(ctx_);
         toast_.render(ctx_);
         SDL_RenderPresent(renderer_);
+        SDL_UpdateWindowSurface(window_);
 
         retired_.clear();
         settings_.saveIfDirty();
